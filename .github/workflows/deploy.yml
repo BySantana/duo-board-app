@@ -1,0 +1,70 @@
+# Build e deploy no site estático de uma Storage Account (Azure, Brazil South).
+# Passo a passo em DEPLOY.md. Precisa, no GitHub (Settings › Secrets and variables › Actions):
+#   - secret   AZURE_STORAGE_CONNECTION_STRING  (cadeia de conexão da Storage Account do site)
+#   - variable VITE_API_URL                     (URL da API com /api/v1, sem barra no fim)
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Um deploy por vez; o seguinte espera o anterior terminar (cancelar no meio do upload deixaria
+# o site com arquivos de duas versões).
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build e deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      - name: Build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::error::Variável VITE_API_URL não definida no repositório (veja DEPLOY.md)."
+            exit 1
+          fi
+          npm run build
+
+      - name: Publicar no Storage
+        env:
+          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+        run: |
+          if [ -z "$AZURE_STORAGE_CONNECTION_STRING" ]; then
+            echo "::error::Secret AZURE_STORAGE_CONNECTION_STRING não definido (veja DEPLOY.md)."
+            exit 1
+          fi
+          mv dist/assets assets
+
+          # 1. Arquivos com hash no nome: cache de 1 ano. Sobem primeiro, para o index.html
+          #    novo já encontrar tudo. Os antigos ficam (abas abertas na versão anterior ainda
+          #    carregam suas telas).
+          az storage blob upload-batch --only-show-errors --overwrite \
+            --destination '$web' --destination-path assets --source assets \
+            --content-cache-control "public, max-age=31536000, immutable"
+
+          # 2. O resto (index.html, sw.js, manifest, ícones): o navegador sempre revalida.
+          az storage blob upload-batch --only-show-errors --overwrite \
+            --destination '$web' --source dist \
+            --content-cache-control "no-cache"
+
+          # 3. O tipo do manifest não é deduzido pela extensão.
+          az storage blob upload --only-show-errors --overwrite \
+            --container-name '$web' --name manifest.webmanifest \
+            --file dist/manifest.webmanifest \
+            --content-type "application/manifest+json" --content-cache-control "no-cache"

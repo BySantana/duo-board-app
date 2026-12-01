@@ -1,0 +1,19 @@
+node_modules
+dist
+dev-dist
+coverage
+
+# Variáveis locais (o .env.example e o .env.mock vão para o repositório)
+.env
+.env.local
+*.local
+
+# Ferramentas locais
+.claude/
+.tanstack/
+
+# Especificações de referência (contrato da API e design), mantidas fora do repositório
+docs/
+
+# Instruções locais do Claude Code (contexto do projeto)
+CLAUDE.md
