@@ -20,5 +20,11 @@ if (!("ResizeObserver" in globalThis)) {
   };
 }
 
+// jsdom não implementa URL.createObjectURL (fotos de perfil e prévia).
+if (!URL.createObjectURL) {
+  URL.createObjectURL = () => "blob:test";
+  URL.revokeObjectURL = () => {};
+}
+
 // jsdom não implementa scrollIntoView (usado pelo cmdk ao mover a seleção).
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};

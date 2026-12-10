@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { NetworkBanner } from "@/components/common/NetworkBanner";
+import { ProfileDialog } from "@/features/auth/ProfileDialog";
 import { useSession } from "@/features/auth/session";
 import { BottomNav } from "@/features/shell/BottomNav";
 import { CommandPalette } from "@/features/shell/CommandPalette";
@@ -54,6 +55,7 @@ function GlobalUi() {
       <CommandPalette />
       <ShortcutsHelp />
       <TimerDialogs />
+      <ProfileDialog />
     </>
   );
 }

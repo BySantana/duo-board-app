@@ -2,8 +2,10 @@ import type { Problem, TokenResponse } from "./types";
 
 /** Base da API, com `/api/v1` e sem barra no fim. */
 export const API_URL: string = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+/** Origem da API, sem `/api/v1`: base dos `photoUrl` (relativos à origem). */
+export const API_ORIGIN: string = API_URL.replace(/\/api\/v1$/, "");
 /** `/health/ready` fica na raiz, fora de `/api/v1`. */
-export const HEALTH_URL = `${API_URL.replace(/\/api\/v1$/, "")}/health/ready`;
+export const HEALTH_URL = `${API_ORIGIN}/health/ready`;
 
 const REFRESH_KEY = "duoboard.refresh";
 /** Renova quando faltar isso ou menos para o access token expirar. */
@@ -153,12 +155,15 @@ function needsProactiveRefresh(): boolean {
 type QueryValue = string | number | boolean | null | undefined;
 
 export interface RequestOptions {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** JSON, ou `FormData` (multipart: o navegador define o `Content-Type` com o boundary). */
   body?: unknown;
   query?: Record<string, QueryValue>;
   signal?: AbortSignal;
   /** `false` para rotas públicas (`/auth/*`): não envia token nem tenta renovar. */
   auth?: boolean;
+  /** O `path` é relativo à origem da API (ex.: `photoUrl`), não à base `/api/v1`. */
+  fromOrigin?: boolean;
 }
 
 export function buildUrl(path: string, query?: Record<string, QueryValue>): string {
@@ -192,7 +197,9 @@ async function toApiError(res: Response): Promise<ApiError> {
 }
 
 async function send(path: string, options: RequestOptions): Promise<Response> {
-  const { method = "GET", body, query, signal, auth = true } = options;
+  const { method = "GET", body, query, signal, auth = true, fromOrigin = false } = options;
+  const url = fromOrigin ? `${API_ORIGIN}${path}` : buildUrl(path, query);
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
 
   if (auth && needsProactiveRefresh()) {
     try {
@@ -206,13 +213,13 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   const doFetch = async (): Promise<{ res: Response; usedToken: string | null }> => {
     const usedToken = auth ? session.accessToken : null;
     const headers: Record<string, string> = { Accept: "application/json" };
-    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
     if (usedToken) headers.Authorization = `Bearer ${usedToken}`;
     try {
-      const res = await fetch(buildUrl(path, query), {
+      const res = await fetch(url, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
         signal,
       });
       return { res, usedToken };
@@ -242,7 +249,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-/** Download autenticado (CSV). Nome vem do `Content-Disposition`. */
+/** Download autenticado (CSV, foto). Nome vem do `Content-Disposition`, quando houver. */
 export async function apiBlob(
   path: string,
   options: RequestOptions = {},

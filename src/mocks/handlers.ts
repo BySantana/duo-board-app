@@ -33,6 +33,26 @@ import { getDb, MOCK_PASSWORD, nextId, saveDb } from "./db";
 
 const A = API_URL;
 
+/** Tipo da imagem pelo conteúdo (como a API faz), não pela extensão. */
+function imageType(b: Uint8Array): string | null {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+function fromBase64(data: string): Uint8Array {
+  return Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+}
+
 const problem = (status: number, code?: string, detail?: string) =>
   HttpResponse.json({ status, code, detail }, { status });
 
@@ -250,6 +270,52 @@ export const handlers = [
     HttpResponse.json(getDb().members.map(({ email: _e, ...m }) => m)),
   ),
   http.get(`${A}/members/me`, ({ request }) => HttpResponse.json(auth(request))),
+  http.patch(`${A}/members/me`, async ({ request }) => {
+    const me = auth(request) as CurrentMember;
+    const { displayName } = (await request.json()) as { displayName?: string };
+    const name = (displayName ?? "").trim();
+    if (!name || name.length > 80)
+      return problem(400, "members.invalid_display_name", "O nome deve ter de 1 a 80 caracteres.");
+    me.displayName = name;
+    saveDb();
+    return HttpResponse.json(me);
+  }),
+  http.put(`${A}/members/me/photo`, async ({ request }) => {
+    const me = auth(request) as CurrentMember;
+    const file = (await request.formData()).get("file");
+    if (!(file instanceof Blob))
+      return problem(400, "members.photo_invalid_format", "Envie a foto no campo file.");
+    if (file.size > 2 * 1024 * 1024) return new HttpResponse(null, { status: 413 });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const type = imageType(bytes);
+    if (!type)
+      return problem(400, "members.photo_invalid_format", "A foto precisa ser JPEG, PNG ou WebP.");
+    if (bytes.length > 1024 * 1024)
+      return problem(400, "members.photo_too_large", "A foto pode ter até 1 MB.");
+    getDb().photos[me.id] = { type, data: toBase64(bytes) };
+    me.photoUrl = `/api/v1/members/${me.id}/photo?v=${nextId()}`;
+    saveDb();
+    return HttpResponse.json(me);
+  }),
+  http.delete(`${A}/members/me/photo`, ({ request }) => {
+    const me = auth(request) as CurrentMember;
+    if (!getDb().photos[me.id])
+      return problem(404, "members.photo_not_found", "O membro não tem foto.");
+    delete getDb().photos[me.id];
+    me.photoUrl = null;
+    saveDb();
+    return new HttpResponse(null, { status: 204 });
+  }),
+  http.get(`${A}/members/:id/photo`, ({ params }) => {
+    const photo = getDb().photos[String(params.id)];
+    if (!photo) return problem(404, "members.photo_not_found", "O membro não tem foto.");
+    return new HttpResponse(fromBase64(photo.data), {
+      headers: {
+        "Content-Type": photo.type,
+        "Cache-Control": "private, max-age=31536000, immutable",
+      },
+    });
+  }),
 
   // ---------- me/week
   http.get(`${A}/me/week`, ({ request }) => {

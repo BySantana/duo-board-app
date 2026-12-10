@@ -37,6 +37,8 @@ export interface PersonalFilters {
 export const keys = {
   members: () => ["members"] as const,
   me: () => ["me"] as const,
+  /** Imagem de um `photoUrl` (que já muda a cada foto nova, pelo `?v=`). */
+  photo: (photoUrl: string) => ["photo", photoUrl] as const,
   myWeek: () => ["me", "week"] as const,
 
   tasksAll: () => ["tasks"] as const,

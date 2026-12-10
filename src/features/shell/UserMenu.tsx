@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
 import { MemberAvatar } from "@/components/common/MemberAvatar";
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useMe } from "@/features/auth/hooks";
+import { useProfileDialog } from "@/features/auth/ProfileDialog";
 import { logout } from "@/features/auth/session";
 import { type ThemePreference, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ export function ThemeRadio() {
 export function UserMenu({ collapsed }: { collapsed: boolean }) {
   const me = useMe();
   const handleLogout = useLogout();
+  const openProfile = useProfileDialog((s) => s.setOpen);
 
   return (
     <DropdownMenu>
@@ -68,6 +70,10 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-56">
+        <DropdownMenuItem onSelect={() => openProfile(true)}>
+          <UserRound aria-hidden /> Editar perfil
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuLabel>Tema</DropdownMenuLabel>
         <ThemeRadio />
         <DropdownMenuSeparator />

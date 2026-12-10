@@ -25,6 +25,8 @@ export const MOCK_PASSWORD = "duoboard";
 
 export interface MockDb {
   members: CurrentMember[];
+  /** Fotos de perfil (base64), por membro. */
+  photos: Record<string, { type: string; data: string }>;
   tasks: Task[];
   entries: TimeEntry[];
   timers: Record<string, Timer>;
@@ -49,12 +51,14 @@ function seed(): MockDb {
     displayName: "Ana Titular",
     role: "Titular",
     email: "titular@duoboard.test",
+    photoUrl: null,
   };
   const parceiro: CurrentMember = {
     id: "00000000-0000-7000-8000-000000000002",
     displayName: "Bruno Parceiro",
     role: "Parceiro",
     email: "parceiro@duoboard.test",
+    photoUrl: null,
   };
   const task = (n: number, title: string, ownerId: string, extra: Partial<Task> = {}): Task => ({
     id: `00000000-0000-7000-9000-00000000000${n}`,
@@ -106,6 +110,7 @@ function seed(): MockDb {
   });
   return {
     members: [titular, parceiro],
+    photos: {},
     tasks,
     entries: [
       entry(1, titular.id, t, 90, { taskId: tasks[0]?.id ?? null, note: "ajuste na query" }),
@@ -468,6 +473,8 @@ export function getDb(): MockDb {
     if (a && b && !db.signals) Object.assign(db, extras(a.id, b.id));
     if (a && b && !db.activities) addTaskExtras(db, a.id, b.id);
     if (a && b && db.meetings.some((m) => !("decisions" in m))) addMeetingExtras(db, a.id, b.id);
+    if (!db.photos) db.photos = {};
+    for (const m of db.members) m.photoUrl ??= null;
   } catch {
     db = seedWithTasks();
   }

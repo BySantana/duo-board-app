@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { LogOut, Menu, Plus } from "lucide-react";
+import { LogOut, Menu, Plus, UserRound } from "lucide-react";
 import { useState } from "react";
 import { MemberAvatar } from "@/components/common/MemberAvatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useMe } from "@/features/auth/hooks";
+import { useProfileDialog } from "@/features/auth/ProfileDialog";
 import { useQuickLog } from "@/features/time/QuickLogDialog";
 import { type ThemePreference, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -98,6 +99,7 @@ function MoreSheet({
 }) {
   const me = useMe();
   const handleLogout = useLogout();
+  const openProfile = useProfileDialog((s) => s.setOpen);
   const { preference, setPreference } = useTheme();
   const themes: { value: ThemePreference; label: string }[] = [
     { value: "dark", label: "Escuro" },
@@ -116,6 +118,17 @@ function MoreSheet({
           <SheetTitle>{me.displayName}</SheetTitle>
         </SheetHeader>
         <div className="flex flex-col gap-1 px-4">
+          <button
+            type="button"
+            onClick={() => {
+              onOpenChange(false);
+              openProfile(true);
+            }}
+            className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-left hover:bg-surface-2"
+          >
+            <UserRound className="size-5 text-text-muted" aria-hidden />
+            <span className="flex-1 font-medium">Editar perfil</span>
+          </button>
           {MORE.map((item) => (
             <Link
               key={item.to}

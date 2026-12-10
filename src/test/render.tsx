@@ -17,8 +17,14 @@ export const titular: CurrentMember = {
   displayName: "Ana",
   role: "Titular",
   email: "titular@exemplo.test",
+  photoUrl: null,
 };
-export const parceiro: Member = { id: "m-parceiro", displayName: "Bruno", role: "Parceiro" };
+export const parceiro: Member = {
+  id: "m-parceiro",
+  displayName: "Bruno",
+  role: "Parceiro",
+  photoUrl: null,
+};
 
 /** Envolve `ui` num router em memória, para componentes com `<Link>`. */
 function withRouter(ui: ReactElement) {

@@ -35,7 +35,8 @@ const securityMeta = (env: Record<string, string>): Plugin => ({
       "default-src 'self'",
       "script-src 'self'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data:",
+      // As fotos de perfil exigem token: são baixadas com fetch e exibidas por URL `blob:`.
+      "img-src 'self' data: blob:",
       "font-src 'self'",
       `connect-src 'self' ${new URL(apiUrl).origin}`,
       "manifest-src 'self'",

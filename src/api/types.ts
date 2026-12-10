@@ -37,9 +37,14 @@ export interface Member {
   id: Guid;
   displayName: string;
   role: MemberRole;
+  /** Relativo à origem da API ("/api/v1/members/{id}/photo?v=..."); exige token. null = sem foto. */
+  photoUrl: string | null;
 }
 export interface CurrentMember extends Member {
   email: string;
+}
+export interface UpdateProfileRequest {
+  displayName: string;
 }
 
 // ---------- work ----------

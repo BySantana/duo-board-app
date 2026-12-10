@@ -12,6 +12,7 @@ import {
   Search,
   Square,
   Timer,
+  UserRound,
 } from "lucide-react";
 import { type ReactNode, useDeferredValue, useEffect, useState } from "react";
 import { create } from "zustand";
@@ -35,6 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { isTitular, useMe, useMembers } from "@/features/auth/hooks";
+import { useProfileDialog } from "@/features/auth/ProfileDialog";
 import { STATUS_LABEL } from "@/features/tasks/transitions";
 import { useQuickLog } from "@/features/time/QuickLogDialog";
 import { useTimerActions } from "@/features/time/timerActions";
@@ -107,6 +109,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   const quickLog = useQuickLog();
   const timer = useTimerActions();
   const toggleTheme = useTheme((s) => s.toggle);
+  const openProfile = useProfileDialog((s) => s.setOpen);
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
   const deferredQuery = useDeferredValue(query);
@@ -173,6 +176,13 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
       keywords: "diario fiz",
       icon: <CalendarCheck />,
       run: () => navigate({ to: "/equipe", search: {}, hash: "checkins" }),
+    },
+    {
+      id: "profile",
+      label: "Editar perfil",
+      keywords: "nome foto avatar conta",
+      icon: <UserRound />,
+      run: () => openProfile(true),
     },
     {
       id: "theme",
